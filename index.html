@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Список бажань</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,33 +18,37 @@
         <main>
             <section>
                 <h2>Додати бажання</h2>
-                <form>
+                <form class="wish-form">
                     <label for="wish-name">Назва</label>
                     <input type="text" id="wish-name" name="name">
                     <label for="wish-price">Ціна, грн</label>
                     <input type="number" id="wish-price" name="price">
-                    <button type="submit">Додати</button>
+                    <button type="submit" class="btn-add">Додати</button>
                 </form>
             </section>
 
             <section>
                 <h2>Мої бажання</h2>
                 <div class="cards">
-                    <article class="card">
+                    <article class="card card--high">
                         <h3>Бездротові навушники</h3>
-                        <p>2499 грн</p>
+                        <p class="card__price">2499 грн</p>
+                        <p class="card__priority">Пріоритет: високий</p>
                     </article>
-                    <article class="card">
+                    <article class="card card--high">
                         <h3>Ноутбук</h3>
-                        <p>25000 грн</p>
+                        <p class="card__price">25000 грн</p>
+                        <p class="card__priority">Пріоритет: високий</p>
                     </article>
-                    <article class="card">
+                    <article class="card card--medium">
                         <h3>Телефон</h3>
-                        <p>15000 грн</p>
+                        <p class="card__price">15000 грн</p>
+                        <p class="card__priority">Пріоритет: середній</p>
                     </article>
-                    <article class="card">
+                    <article class="card card--low">
                         <h3>Грілка для рук</h3>
-                        <p>350 грн</p>
+                        <p class="card__price">350 грн</p>
+                        <p class="card__priority">Пріоритет: низький</p>
                     </article>
                 </div>
             </section>
