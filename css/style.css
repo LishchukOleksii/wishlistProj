@@ -206,6 +206,19 @@ h2 {
     color: #2f6b4f;
 }
 
+/* ПР7: картки, створені в script.js - клас priority-high і атрибут data-priority */
+.priority-high {
+    border-left-color: #c2185b;
+}
+
+.card[data-priority="середній"] {
+    border-left-color: #d4a72c;
+}
+
+.card[data-priority="низький"] {
+    border-left-color: #4f8a6b;
+}
+
 /* модифікатор «куплено» */
 .card--bought {
     opacity: 0.6;

@@ -1,5 +1,9 @@
 console.log('script.js підключено');
 
+// прибрати статичні картки-заглушки з практикуму 2
+const placeholders = document.querySelectorAll('#wishlist .card');
+placeholders.forEach(placeholder => placeholder.remove());
+
 // дані варіанта: масив бажань
 const wishes = [
     { title: 'Бездротові навушники', price: 2499, priority: 'високий' },
@@ -7,6 +11,9 @@ const wishes = [
     { title: 'Телефон', price: 15000, priority: 'середній' },
     { title: 'Грілка для рук', price: 350, priority: 'низький' }
 ];
+
+const listContainer = document.querySelector('#wishlist');
+const totalPriceElement = document.querySelector('#total-price');
 
 // підсумовує циклом for загальну вартість усіх бажань і виводить її в консоль
 function totalPrice(items) {
@@ -33,7 +40,29 @@ function markHighPriority(items) {
 // повертає true, якщо ціна вкладається в бюджет
 const withinBudget = (price, budget) => price <= budget;
 
-totalPrice(wishes);
+// виводить на сторінку картку article для кожного бажання з масиву:
+// h3 - назва, p - ціна, атрибут data-priority і клас priority-high для високого пріоритету
+function renderWishes(items) {
+    listContainer.innerHTML = '';
+    items.forEach(wish => {
+        const card = document.createElement('article');
+        const name = document.createElement('h3');
+        const price = document.createElement('p');
+        card.classList.add('card');
+        name.textContent = wish.title;
+        price.textContent = `${wish.price} грн`;
+        price.classList.add('card__price');
+        card.dataset.priority = wish.priority;
+        if (wish.priority === 'високий') card.classList.add('priority-high');
+        card.append(name, price);
+        listContainer.append(card);
+    });
+}
+
+renderWishes(wishes);
+
+const total = totalPrice(wishes);
+totalPriceElement.textContent = `${total} грн`;
 markHighPriority(wishes);
 
 const budget = 16000;
