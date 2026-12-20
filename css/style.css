@@ -250,11 +250,55 @@ h2 {
 
 /* модифікатор «куплено» */
 .card--bought {
-    opacity: 0.6;
+    background-color: #f4efe9;
 }
 
 .card--bought h3 {
     text-decoration: line-through;
+}
+
+/* позначка «вже придбано» для бажань з API */
+.card__status {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* кнопка «Оновити» - повторне завантаження з API */
+.btn-refresh {
+    margin-bottom: 12px;
+    padding: 8px 20px;
+    font: inherit;
+    font-weight: 600;
+    color: #a3154f;
+    background-color: #ffffff;
+    border: 2px solid #c2185b;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.btn-refresh:hover,
+.btn-refresh:focus-visible {
+    background-color: #fbe3ec;
+}
+
+.btn-refresh:disabled {
+    cursor: wait;
+}
+
+/* стан завантаження і повідомлення про помилку */
+.load-status {
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+.load-error {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    font-weight: 600;
+    color: #a3154f;
+    background-color: #ffffff;
+    border: 2px solid #c2185b;
+    border-radius: 8px;
 }
 
 /* aside «Сума» - окремий виділений блок, під main */

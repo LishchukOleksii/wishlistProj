@@ -1,3 +1,5 @@
+const API_URL = 'https://jsonplaceholder.typicode.com/todos?userId=2';
+
 console.log('script.js підключено');
 
 // прибрати статичні картки-заглушки з практикуму 2
@@ -19,7 +21,7 @@ const totalPriceElement = document.querySelector('#total-price');
 function totalPrice(items) {
     let sum = 0;
     for (let i = 0; i < items.length; i++) {
-        sum += items[i].price;
+        sum += items[i].price ?? 0;
     }
     console.log(`Кількість бажань: ${items.length}`);
     console.log(`Загальна вартість: ${sum} грн`);
@@ -42,19 +44,30 @@ const withinBudget = (price, budget) => price <= budget;
 
 // виводить на сторінку картку article для кожного бажання з масиву:
 // h3 - назва, p - ціна, атрибут data-priority і клас priority-high для високого пріоритету,
-// select для зміни пріоритету вже доданого бажання
+// select для зміни пріоритету вже доданого бажання; для бажань з API - позначка «вже придбано»
 function renderWishes(items) {
     listContainer.innerHTML = '';
     items.forEach((wish, index) => {
         const card = document.createElement('article');
         const name = document.createElement('h3');
-        const price = document.createElement('p');
         const priorityLabel = document.createElement('label');
         const prioritySelect = document.createElement('select');
         card.classList.add('card');
         name.textContent = wish.title;
-        price.textContent = `${wish.price} грн`;
-        price.classList.add('card__price');
+        card.append(name);
+        if (wish.price !== undefined) {
+            const price = document.createElement('p');
+            price.textContent = `${wish.price} грн`;
+            price.classList.add('card__price');
+            card.append(price);
+        }
+        if (wish.completed !== undefined) {
+            const status = document.createElement('p');
+            status.classList.add('card__status');
+            status.textContent = wish.completed ? 'Вже придбано' : 'Ще не придбано';
+            card.classList.toggle('card--bought', wish.completed);
+            card.append(status);
+        }
         card.dataset.priority = wish.priority;
         card.dataset.index = index;
         if (wish.priority === 'високий') card.classList.add('priority-high');
@@ -69,7 +82,7 @@ function renderWishes(items) {
         }
         prioritySelect.value = wish.priority;
         priorityLabel.append(prioritySelect);
-        card.append(name, price, priorityLabel);
+        card.append(priorityLabel);
         listContainer.append(card);
     });
 }
@@ -125,3 +138,59 @@ const budget = 16000;
 for (const wish of wishes) {
     console.log(`${wish.title} (${wish.price} грн) у межах бюджету ${budget} грн: ${withinBudget(wish.price, budget)}`);
 }
+
+const refreshButton = document.querySelector('#refresh-btn');
+const loadStatus = document.querySelector('#load-status');
+const loadError = document.querySelector('#load-error');
+
+// показує чи ховає стан завантаження і блокує кнопку «Оновити» на час запиту
+function showLoading(isLoading) {
+    loadStatus.hidden = !isLoading;
+    refreshButton.disabled = isLoading;
+}
+
+// виводить зрозуміле користувачу повідомлення про помилку
+function showError(message) {
+    loadError.textContent = message;
+    loadError.hidden = false;
+}
+
+// завантажує бажання з JSONPlaceholder API (https://jsonplaceholder.typicode.com/todos?userId=2):
+// title - назва бажаного, completed - «вже придбано»; додає їх у масив і перемальовує список
+async function loadData() {
+    showLoading(true);
+    loadError.hidden = true;
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+            throw new Error(`Сервер відповів кодом ${response.status}`);
+        }
+        const data = await response.json();
+        console.log(data);
+        const apiWishes = data.map(todo => ({
+            title: todo.title,
+            priority: 'середній',
+            completed: todo.completed,
+            fromApi: true
+        }));
+        const ownWishes = wishes.filter(wish => !wish.fromApi);
+        wishes.length = 0;
+        wishes.push(...ownWishes, ...apiWishes);
+        renderWishes(wishes);
+        updateTotal();
+    } catch (error) {
+        if (error instanceof TypeError) {
+            showError('Список бажань недоступний офлайн');
+        } else {
+            showError('Не вдалося завантажити дані. Спробуйте пізніше.');
+        }
+        console.error(error);
+    } finally {
+        showLoading(false);
+    }
+}
+
+// click на кнопці «Оновити»: повторний запит без перезавантаження сторінки
+refreshButton.addEventListener('click', loadData);
+
+loadData();
