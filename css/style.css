@@ -1,0 +1,88 @@
+/* глобальний reset на початку файлу стилів */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #3b2f2f;
+    background-color: #fff8ee;
+}
+
+header {
+    background: linear-gradient(90deg, #f8d7e0, #f3e2b3);
+    padding: 24px;
+    border-bottom: 2px solid #d4a72c;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 2rem;
+    color: #a3154f;
+}
+
+main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 16px;
+}
+
+section {
+    margin: 32px 0;
+}
+
+h2 {
+    color: #a3154f;
+}
+
+.card {
+    padding: 14px;
+    border: 1px solid #e3c9a0;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    background-color: #ffffff;
+}
+
+.card h3 {
+    margin: 0 0 4px;
+}
+
+.card p {
+    margin: 0;
+}
+
+/* модифікатор «куплено» */
+.card--bought {
+    opacity: 0.6;
+}
+
+.card--bought h3 {
+    text-decoration: line-through;
+}
+
+aside {
+    max-width: 960px;
+    margin: 0 auto 32px;
+    padding: 16px;
+    background-color: #fcefd2;
+    border: 1px solid #d4a72c;
+    border-radius: 10px;
+}
+
+aside p {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #a3154f;
+}
+
+footer {
+    padding: 16px;
+    font-size: 0.875rem;
+    color: #6b5a53;
+    text-align: center;
+    border-top: 1px solid #e3c9a0;
+}
