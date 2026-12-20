@@ -41,29 +41,85 @@ function markHighPriority(items) {
 const withinBudget = (price, budget) => price <= budget;
 
 // виводить на сторінку картку article для кожного бажання з масиву:
-// h3 - назва, p - ціна, атрибут data-priority і клас priority-high для високого пріоритету
+// h3 - назва, p - ціна, атрибут data-priority і клас priority-high для високого пріоритету,
+// select для зміни пріоритету вже доданого бажання
 function renderWishes(items) {
     listContainer.innerHTML = '';
-    items.forEach(wish => {
+    items.forEach((wish, index) => {
         const card = document.createElement('article');
         const name = document.createElement('h3');
         const price = document.createElement('p');
+        const priorityLabel = document.createElement('label');
+        const prioritySelect = document.createElement('select');
         card.classList.add('card');
         name.textContent = wish.title;
         price.textContent = `${wish.price} грн`;
         price.classList.add('card__price');
         card.dataset.priority = wish.priority;
+        card.dataset.index = index;
         if (wish.priority === 'високий') card.classList.add('priority-high');
-        card.append(name, price);
+        priorityLabel.classList.add('card__priority');
+        priorityLabel.textContent = 'Пріоритет: ';
+        prioritySelect.classList.add('card__priority-select');
+        for (const level of ['високий', 'середній', 'низький']) {
+            const option = document.createElement('option');
+            option.value = level;
+            option.textContent = level;
+            prioritySelect.append(option);
+        }
+        prioritySelect.value = wish.priority;
+        priorityLabel.append(prioritySelect);
+        card.append(name, price, priorityLabel);
         listContainer.append(card);
     });
 }
 
-renderWishes(wishes);
+// оновлює підсумкову суму всіх цін у p#total-price
+function updateTotal() {
+    totalPriceElement.textContent = `${totalPrice(wishes)} грн`;
+}
 
-const total = totalPrice(wishes);
-totalPriceElement.textContent = `${total} грн`;
+renderWishes(wishes);
+updateTotal();
 markHighPriority(wishes);
+
+const form = document.querySelector('#wish-form');
+const nameInput = document.querySelector('#wish-name');
+const priceInput = document.querySelector('#wish-price');
+const priorityInput = document.querySelector('#wish-priority');
+
+// submit форми: без перезавантаження сторінки додає нове бажання в масив,
+// перемальовує список, оновлює суму й очищає форму
+form.addEventListener('submit', event => {
+    event.preventDefault();
+    const title = nameInput.value.trim();
+    const price = Number(priceInput.value);
+    const priority = priorityInput.value;
+    wishes.push({ title, price, priority });
+    renderWishes(wishes);
+    updateTotal();
+    form.reset();
+});
+
+// input на ціні: від'ємне значення - власне повідомлення про помилку
+priceInput.addEventListener('input', () => {
+    if (priceInput.value !== '' && Number(priceInput.value) < 0) {
+        priceInput.setCustomValidity('Ціна не може бути від\'ємною');
+    } else {
+        priceInput.setCustomValidity('');
+    }
+});
+
+// change на пріоритеті вже доданого бажання (делегування на контейнер):
+// перефарбовує позначку пріоритету картки без повного перерендеру
+listContainer.addEventListener('change', event => {
+    if (!event.target.classList.contains('card__priority-select')) return;
+    const card = event.target.closest('.card');
+    const priority = event.target.value;
+    wishes[card.dataset.index].priority = priority;
+    card.dataset.priority = priority;
+    card.classList.toggle('priority-high', priority === 'високий');
+});
 
 const budget = 16000;
 for (const wish of wishes) {
