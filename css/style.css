@@ -12,19 +12,31 @@ body {
     background-color: #fff8ee;
 }
 
-header {
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* шапка - flex-контейнер */
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
     background: linear-gradient(90deg, #f8d7e0, #f3e2b3);
     padding: 24px;
     border-bottom: 2px solid #d4a72c;
 }
 
-header h1 {
+.site-header h1 {
     margin: 0;
     font-size: 2rem;
     color: #a3154f;
 }
 
-main {
+/* обгортка main + aside, мобільний варіант - один стовпчик */
+.layout {
     max-width: 960px;
     margin: 0 auto;
     padding: 0 16px;
@@ -38,11 +50,17 @@ h2 {
     color: #a3154f;
 }
 
+/* галерея карток - мобільний варіант: 1 колонка */
+.cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
 .card {
     padding: 14px;
     border: 1px solid #e3c9a0;
     border-radius: 10px;
-    margin-bottom: 12px;
     background-color: #ffffff;
 }
 
@@ -63,9 +81,9 @@ h2 {
     text-decoration: line-through;
 }
 
+/* aside «Сума» - під main */
 aside {
-    max-width: 960px;
-    margin: 0 auto 32px;
+    margin-bottom: 32px;
     padding: 16px;
     background-color: #fcefd2;
     border: 1px solid #d4a72c;
@@ -85,4 +103,31 @@ footer {
     color: #6b5a53;
     text-align: center;
     border-top: 1px solid #e3c9a0;
+}
+
+/* планшет */
+@media (min-width: 600px) {
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* десктоп */
+@media (min-width: 1024px) {
+    .cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .layout {
+        display: grid;
+        grid-template-columns: 3fr 1fr;
+        gap: 24px;
+        max-width: 1200px;
+        padding: 0 32px;
+    }
+
+    aside {
+        align-self: start;
+        margin-top: 32px;
+    }
 }
