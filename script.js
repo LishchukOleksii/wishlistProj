@@ -4,12 +4,13 @@ const API_URL = 'https://jsonplaceholder.typicode.com/todos?userId=2';
 
 console.log('script.js підключено');
 
-// модель одного бажання: id (унікальне число), title, price, url, purchased, priority
+// модель одного бажання: id (унікальне число), title, price, url, purchased, priority,
+// saved - скільки гривень уже накопичено на купівлю
 const defaultWishes = [
-    { id: 1, title: 'Бездротові навушники', price: 2499, url: 'https://rozetka.com.ua/ua/search/?text=навушники', purchased: false, priority: 'високий' },
-    { id: 2, title: 'Ноутбук', price: 25000, url: 'https://rozetka.com.ua/ua/search/?text=ноутбук', purchased: false, priority: 'високий' },
-    { id: 3, title: 'Телефон', price: 15000, url: 'https://rozetka.com.ua/ua/search/?text=телефон', purchased: false, priority: 'середній' },
-    { id: 4, title: 'Грілка для рук', price: 350, url: 'https://rozetka.com.ua/ua/search/?text=грілка', purchased: false, priority: 'низький' }
+    { id: 1, title: 'Бездротові навушники', price: 2499, url: 'https://rozetka.com.ua/ua/search/?text=навушники', purchased: false, priority: 'високий', saved: 1200 },
+    { id: 2, title: 'Ноутбук', price: 25000, url: 'https://rozetka.com.ua/ua/search/?text=ноутбук', purchased: false, priority: 'високий', saved: 6000 },
+    { id: 3, title: 'Телефон', price: 15000, url: 'https://rozetka.com.ua/ua/search/?text=телефон', purchased: false, priority: 'середній', saved: 0 },
+    { id: 4, title: 'Грілка для рук', price: 350, url: 'https://rozetka.com.ua/ua/search/?text=грілка', purchased: false, priority: 'низький', saved: 350 }
 ];
 
 // підсумовує циклом for загальну вартість усіх бажань і виводить її в консоль
@@ -140,10 +141,24 @@ async function migrateFromLocalStorage() {
 // компонент однієї картки бажання: отримує дані лише через props,
 // клік по чекбоксу «придбано» передає батьківському компоненту подію toggle(id)
 const WishItem = {
-    props: ['id', 'name', 'price', 'priority', 'url', 'purchased'],
-    emits: ['toggle', 'change-priority', 'remove'],
+    props: ['id', 'name', 'price', 'priority', 'url', 'saved', 'purchased'],
+    emits: ['toggle', 'change-priority', 'save-money', 'remove'],
     data() {
-        return { levels: ['високий', 'середній', 'низький'] };
+        return { levels: ['високий', 'середній', 'низький'], amount: '' };
+    },
+    computed: {
+        // відсоток накопиченого від ціни товару - з нього береться ширина прогрес-бару;
+        // саму зміну ширини плавно анімує CSS transition, JS лише задає нове значення
+        progress() {
+            return Math.min(100, Math.floor(this.saved * 100 / this.price));
+        }
+    },
+    methods: {
+        // «Відкласти»: передає батьківському компоненту суму, яку додали до накопиченого
+        addSavings() {
+            this.$emit('save-money', this.id, Number(this.amount));
+            this.amount = '';
+        }
     },
     template: '#wish-item-template'
 };
@@ -216,6 +231,13 @@ Vue.createApp({
             wish.priority = priority;
             await this.saveWish(wish);
         },
+        // save-money(id, amount) від WishItem: збільшує накопичену суму (не більше ціни) і зберігає її,
+        // після чого прогрес-бар картки плавно розтягується до нового значення
+        async saveMoney(id, amount) {
+            const wish = this.wishes.find(item => item.id === id);
+            wish.saved = Math.min(wish.price, (wish.saved ?? 0) + amount);
+            await this.saveWish(wish);
+        },
         // remove(id) від WishItem: видалення товару зі списку (delete)
         async removeWish(id) {
             const wish = this.wishes.find(item => item.id === id);
@@ -237,7 +259,8 @@ Vue.createApp({
                 price: Number(this.newWish.price),
                 url: this.newWish.url,
                 purchased: false,
-                priority: this.newWish.priority
+                priority: this.newWish.priority,
+                saved: 0
             };
             this.wishes.push(wish);
             this.newWish = { title: '', price: '', priority: 'високий', url: '' };

@@ -61,9 +61,11 @@
                         :price="wish.price"
                         :priority="wish.priority"
                         :url="wish.url"
+                        :saved="wish.saved ?? 0"
                         :purchased="wish.purchased"
                         @toggle="toggleWish"
                         @change-priority="changePriority"
+                        @save-money="saveMoney"
                         @remove="removeWish">
                     </wish-item>
                 </div>
@@ -81,6 +83,17 @@
         <article class="card" :class="{ 'priority-high': priority === 'високий', 'card--bought': purchased }" :data-priority="priority">
             <h3>{{ name }}</h3>
             <p class="card__price" v-if="price !== undefined">{{ price }} грн</p>
+            <div class="savings" v-if="price > 0">
+                <p class="savings__text">Накопичено {{ saved }} з {{ price }} грн ({{ progress }}%)</p>
+                <div class="progress-bar" :class="{ 'progress-bar--done': progress === 100 }" role="progressbar" aria-label="Накопичено на купівлю" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar__fill" :style="{ width: progress + '%' }"></div>
+                </div>
+                <form class="savings__form" @submit.prevent="addSavings">
+                    <label class="savings__label" :for="'save-' + id">Відкласти, грн</label>
+                    <input type="number" class="savings__input" :id="'save-' + id" min="1" required v-model="amount">
+                    <button type="submit" class="btn-save">Відкласти</button>
+                </form>
+            </div>
             <label class="card__priority">Пріоритет:
                 <select class="card__priority-select" :value="priority" @change="$emit('change-priority', id, $event.target.value)">
                     <option v-for="level in levels" :key="level" :value="level">{{ level }}</option>
