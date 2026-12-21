@@ -44,7 +44,7 @@
                         <option value="низький">низький</option>
                     </select>
                     <label for="wish-url">Посилання на товар</label>
-                    <input type="url" id="wish-url" name="url" v-model.trim="newWish.url">
+                    <input type="url" id="wish-url" name="url" v-model.trim="newWish.url" @input="validateUrl">
                     <button type="submit" class="btn-add">Додати</button>
                 </form>
             </section>
@@ -55,7 +55,7 @@
                 <p class="load-status" v-if="isLoading">Завантаження…</p>
                 <p class="load-error" v-if="loadError">{{ loadError }}</p>
                 <p class="load-error" v-if="storageError">{{ storageError }}</p>
-                <p class="notice" v-if="notice" v-html="notice"></p>
+                <p class="notice" v-if="notice">Бажання <strong>{{ notice.title }}</strong> {{ notice.action }}</p>
                 <p v-if="page === 'purchased' && visibleWishes.length === 0">Поки що нічого не придбано.</p>
                 <div class="cards" id="wishlist">
                     <wish-item
@@ -73,7 +73,7 @@
             <section v-if="page === 'detail'">
                 <a class="back-link" href="#/" data-link>← До списку</a>
                 <h2>Деталі бажання</h2>
-                <p class="notice" v-if="notice" v-html="notice"></p>
+                <p class="notice" v-if="notice">Бажання <strong>{{ notice.title }}</strong> {{ notice.action }}</p>
                 <div class="cards cards--single" v-if="selectedWish">
                     <wish-item
                         v-bind="cardProps(selectedWish)"
@@ -124,7 +124,7 @@
                 <input type="checkbox" :checked="purchased" @change="$emit('toggle', id)">
                 придбано
             </label>
-            <a class="card__link" v-if="url" :href="url" target="_blank" rel="noopener">Переглянути товар</a>
+            <a class="card__link" v-if="safeLink" :href="safeLink" target="_blank" rel="noopener noreferrer">Переглянути товар</a>
             <button type="button" class="btn-remove" @click="$emit('remove', id)">Видалити</button>
         </article>
     </script>

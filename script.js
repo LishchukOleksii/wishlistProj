@@ -39,6 +39,17 @@ function markHighPriority(items) {
 // повертає true, якщо ціна вкладається в бюджет
 const withinBudget = (price, budget) => price <= budget;
 
+// безпека: посилання на товар приймаємо лише зі схемою http: чи https:,
+// інакше рядок на кшталт javascript:alert('XSS') виконався б як код при кліку по href
+function safeUrl(url) {
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+    } catch (error) {
+        return '';
+    }
+}
+
 // зберігає масив бажань у localStorage рядком JSON
 function saveToLocalStorage(items) {
     localStorage.setItem('wishes', JSON.stringify(items));
@@ -138,6 +149,10 @@ const WishItem = {
         return { levels: ['високий', 'середній', 'низький'], amount: '' };
     },
     computed: {
+        // посилання для href лише після перевірки схеми (дані з localStorage/IndexedDB теж могли бути змінені)
+        safeLink() {
+            return this.url ? safeUrl(this.url) : '';
+        },
         // відсоток накопиченого від ціни товару - з нього береться ширина прогрес-бару;
         // саму зміну ширини плавно анімує CSS transition, JS лише задає нове значення
         progress() {
@@ -167,7 +182,7 @@ const app = Vue.createApp({
             storageError: '',
             useIndexedDB: true,
             storageReady: false,
-            notice: '',
+            notice: null,
             page: 'home',
             params: {},
             notFoundPath: ''
@@ -239,9 +254,12 @@ const app = Vue.createApp({
         async toggleWish(id) {
             const wish = this.wishes.find(item => item.id === id);
             wish.purchased = !wish.purchased;
-            this.notice = wish.purchased
-                ? `Бажання <strong>${wish.title}</strong> позначено як придбане`
-                : `Бажання <strong>${wish.title}</strong> знову в списку`;
+            // безпека: назву передаємо як текст, а не HTML-рядок - шаблон Vue {{ }} екранує її,
+            // тож <img src=x onerror=...> у назві показується на екрані і не виконується
+            this.notice = {
+                title: wish.title,
+                action: wish.purchased ? 'позначено як придбане' : 'знову в списку'
+            };
             await this.saveWish(wish);
         },
         // change на пріоритеті картки: оновлює пріоритет бажання і зберігає його
@@ -260,7 +278,7 @@ const app = Vue.createApp({
         // remove(id) від WishItem: видалення товару зі списку (delete)
         async removeWish(id) {
             const wish = this.wishes.find(item => item.id === id);
-            this.notice = `Бажання <strong>${wish.title}</strong> видалено`;
+            this.notice = { title: wish.title, action: 'видалено' };
             if (this.useIndexedDB) {
                 await deleteItem(id);
                 await this.reloadWishes();
@@ -275,7 +293,7 @@ const app = Vue.createApp({
                 id: Date.now(),
                 title: this.newWish.title,
                 price: Number(this.newWish.price),
-                url: this.newWish.url,
+                url: this.newWish.url ? safeUrl(this.newWish.url) : '',
                 purchased: false,
                 priority: this.newWish.priority,
                 saved: 0
@@ -291,6 +309,15 @@ const app = Vue.createApp({
                 priceInput.setCustomValidity('Ціна не може бути від\'ємною');
             } else {
                 priceInput.setCustomValidity('');
+            }
+        },
+        // input на посиланні: дозволені лише адреси http:// та https://
+        validateUrl(event) {
+            const urlInput = event.target;
+            if (urlInput.value !== '' && safeUrl(urlInput.value) === '') {
+                urlInput.setCustomValidity('Посилання має починатися з http:// або https://');
+            } else {
+                urlInput.setCustomValidity('');
             }
         },
         // завантажує бажання з власного сервера (GET /api/wishes, server/server.js на http://localhost:3000);
