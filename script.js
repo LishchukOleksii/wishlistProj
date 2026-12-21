@@ -154,7 +154,7 @@ const WishItem = {
 };
 
 // головний компонент: реактивний масив бажань, форма додавання, сума, сховище і завантаження з API
-Vue.createApp({
+const app = Vue.createApp({
     components: { WishItem },
     template: '#app-template',
     data() {
@@ -165,16 +165,43 @@ Vue.createApp({
             loadError: '',
             storageError: '',
             useIndexedDB: true,
-            notice: ''
+            storageReady: false,
+            notice: '',
+            page: 'home',
+            params: {},
+            notFoundPath: ''
         };
     },
     computed: {
+        // список для поточного маршруту: «/» - усі бажання, «/purchased» - лише куплені
+        visibleWishes() {
+            if (this.page === 'purchased') {
+                return this.wishes.filter(wish => wish.purchased);
+            }
+            return this.wishes;
+        },
+        // бажання для маршруту «/wishes/:id» - шукаємо запис за id серед даних зі сховища
+        selectedWish() {
+            return this.wishes.find(wish => String(wish.id) === this.params.id);
+        },
         // підсумкова сума - похідне значення, Vue перераховує її сам після кожної зміни wishes
         total() {
             return totalPrice(this.wishes);
         }
     },
     methods: {
+        // props для компонента WishItem з одного запису масиву бажань
+        cardProps(wish) {
+            return {
+                id: wish.id,
+                name: wish.title,
+                price: wish.price,
+                priority: wish.priority,
+                url: wish.url,
+                saved: wish.saved ?? 0,
+                purchased: wish.purchased
+            };
+        },
         // відкриває IndexedDB, виконує міграцію й читає список; без IndexedDB працюємо з localStorage
         async initStorage() {
             try {
@@ -193,6 +220,7 @@ Vue.createApp({
                 const saved = loadFromLocalStorage();
                 this.wishes = saved.length > 0 ? saved : defaultWishes.map(wish => ({ ...wish }));
             }
+            this.storageReady = true;
         },
         // перечитує список з IndexedDB після кожної CRUD-операції
         async reloadWishes() {
@@ -313,4 +341,84 @@ Vue.createApp({
         }
         this.loadData();
     }
-}).mount('#app');
+}).mount('#wishlist-app');
+
+// SPA: hash-роутинг (адреса сторінки після #, працює без налаштування сервера).
+// Таблиця маршрутів: патерн шляху → view-функція, що показує потрібну «сторінку» в main#app;
+// кожна view повторно використовує компонент WishItem і дані зі сховища IndexedDB
+const routes = [
+    { path: '/', view: renderHome },
+    { path: '/wishes/:id', view: renderWishDetail },
+    { path: '/purchased', view: renderPurchased }
+];
+
+// «/» - форма додавання і список усіх бажаних товарів
+function renderHome() {
+    app.page = 'home';
+}
+
+// «/wishes/:id» - деталі одного товару (ціна, посилання) за id з параметра маршруту
+function renderWishDetail(params) {
+    app.params = params;
+    app.page = 'detail';
+}
+
+// «/purchased» - лише вже куплені товари (purchased: true)
+function renderPurchased() {
+    app.page = 'purchased';
+}
+
+// неіснуючий маршрут - сторінка «Не знайдено» з посиланням на головну
+function renderNotFound(path) {
+    app.notFoundPath = path;
+    app.page = 'not-found';
+}
+
+// порівнює шлях із патернами маршрутів і витягує параметри на кшталт :id
+function matchRoute(path) {
+    const pathParts = path.split('/').filter(Boolean);
+    for (const route of routes) {
+        const routeParts = route.path.split('/').filter(Boolean);
+        if (routeParts.length !== pathParts.length) continue;
+        const params = {};
+        const isMatch = routeParts.every((part, i) => {
+            if (part.startsWith(':')) {
+                params[part.slice(1)] = decodeURIComponent(pathParts[i]);
+                return true;
+            }
+            return part === pathParts[i];
+        });
+        if (isMatch) return { view: route.view, params };
+    }
+    return null;
+}
+
+// визначає поточний шлях з location.hash і викликає відповідну view-функцію
+function render() {
+    const path = location.hash.slice(1) || '/';
+    const match = matchRoute(path);
+    if (match) {
+        match.view(match.params);
+    } else {
+        renderNotFound(path);
+    }
+    window.scrollTo(0, 0);
+}
+
+// клієнтська навігація: змінюємо лише хеш, сторінка не перезавантажується
+function navigate(href) {
+    location.hash = href;
+}
+
+// кнопки «назад»/«вперед» і будь-яка зміна хеша - перемальовуємо вміст за новим шляхом
+window.addEventListener('hashchange', render);
+
+// клік по посиланню з data-link (меню, назва картки, «До списку») - навігація без звичайного переходу
+document.addEventListener('click', event => {
+    const link = event.target.closest('a[data-link]');
+    if (!link) return;
+    event.preventDefault();
+    navigate(link.getAttribute('href'));
+});
+
+render();
