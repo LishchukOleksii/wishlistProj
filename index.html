@@ -8,6 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
     <link rel="stylesheet" href="css/style.css">
+    <!-- Vue 3, глобальна збірка -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="script.js" defer></script>
 </head>
 <body>
@@ -15,17 +17,24 @@
         <h1>Список бажань</h1>
     </header>
 
-    <div class="layout">
+    <div class="layout" id="app"></div>
+
+    <footer>
+        <p>Ліщук Олексій, група ІП-з51</p>
+    </footer>
+
+    <!-- шаблон головного компонента: форма, список карток WishItem і сума -->
+    <script type="text/x-template" id="app-template">
         <main>
             <section>
                 <h2>Додати бажання</h2>
-                <form class="wish-form" id="wish-form">
+                <form class="wish-form" id="wish-form" @submit.prevent="addWish">
                     <label for="wish-name">Назва</label>
-                    <input type="text" id="wish-name" name="name" required>
+                    <input type="text" id="wish-name" name="name" required v-model.trim="newWish.title">
                     <label for="wish-price">Ціна, грн</label>
-                    <input type="number" id="wish-price" name="price" required min="0">
+                    <input type="number" id="wish-price" name="price" required min="0" v-model="newWish.price" @input="validatePrice">
                     <label for="wish-priority">Пріоритет</label>
-                    <select id="wish-priority" name="priority">
+                    <select id="wish-priority" name="priority" v-model="newWish.priority">
                         <option value="високий">високий</option>
                         <option value="середній">середній</option>
                         <option value="низький">низький</option>
@@ -36,42 +45,46 @@
 
             <section>
                 <h2>Мої бажання</h2>
-                <button type="button" class="btn-refresh" id="refresh-btn">Оновити</button>
-                <p class="load-status" id="load-status" hidden>Завантаження…</p>
-                <p class="load-error" id="load-error" hidden></p>
+                <button type="button" class="btn-refresh" :disabled="isLoading" @click="loadData">Оновити</button>
+                <p class="load-status" v-if="isLoading">Завантаження…</p>
+                <p class="load-error" v-if="loadError">{{ loadError }}</p>
                 <div class="cards" id="wishlist">
-                    <article class="card card--high">
-                        <h3>Бездротові навушники</h3>
-                        <p class="card__price">2499 грн</p>
-                        <p class="card__priority">Пріоритет: високий</p>
-                    </article>
-                    <article class="card card--high">
-                        <h3>Ноутбук</h3>
-                        <p class="card__price">25000 грн</p>
-                        <p class="card__priority">Пріоритет: високий</p>
-                    </article>
-                    <article class="card card--medium">
-                        <h3>Телефон</h3>
-                        <p class="card__price">15000 грн</p>
-                        <p class="card__priority">Пріоритет: середній</p>
-                    </article>
-                    <article class="card card--low">
-                        <h3>Грілка для рук</h3>
-                        <p class="card__price">350 грн</p>
-                        <p class="card__priority">Пріоритет: низький</p>
-                    </article>
+                    <wish-item
+                        v-for="wish in wishes"
+                        :key="wish.id"
+                        :id="wish.id"
+                        :name="wish.title"
+                        :price="wish.price"
+                        :priority="wish.priority"
+                        :purchased="wish.purchased"
+                        @toggle="toggleWish"
+                        @change-priority="changePriority">
+                    </wish-item>
                 </div>
             </section>
         </main>
 
         <aside>
             <h2>Підсумкова сума</h2>
-            <p id="total-price">0 грн</p>
+            <p id="total-price">{{ total }} грн</p>
         </aside>
-    </div>
+    </script>
 
-    <footer>
-        <p>Ліщук Олексій, група ІП-з51</p>
-    </footer>
+    <!-- шаблон компонента WishItem: одна картка бажання -->
+    <script type="text/x-template" id="wish-item-template">
+        <article class="card" :class="{ 'priority-high': priority === 'високий', 'card--bought': purchased }" :data-priority="priority">
+            <h3>{{ name }}</h3>
+            <p class="card__price" v-if="price !== undefined">{{ price }} грн</p>
+            <label class="card__priority">Пріоритет:
+                <select class="card__priority-select" :value="priority" @change="$emit('change-priority', id, $event.target.value)">
+                    <option v-for="level in levels" :key="level" :value="level">{{ level }}</option>
+                </select>
+            </label>
+            <label class="card__bought">
+                <input type="checkbox" :checked="purchased" @change="$emit('toggle', id)">
+                придбано
+            </label>
+        </article>
+    </script>
 </body>
 </html>

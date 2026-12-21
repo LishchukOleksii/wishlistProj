@@ -257,10 +257,21 @@ h2 {
     text-decoration: line-through;
 }
 
-/* позначка «вже придбано» для бажань з API */
-.card__status {
+/* чекбокс «придбано» у картці WishItem */
+.card__bought {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
     font-size: 0.875rem;
     font-weight: 600;
+    cursor: pointer;
+}
+
+.card__bought input {
+    width: 18px;
+    height: 18px;
+    accent-color: #c2185b;
 }
 
 /* кнопка «Оновити» - повторне завантаження з API */
