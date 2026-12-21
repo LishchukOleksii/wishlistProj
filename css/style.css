@@ -274,6 +274,87 @@ h2 {
     accent-color: #c2185b;
 }
 
+/* ПР12: прогрес-бар «накопичено на купівлю» - ширина заповнення плавно анімується transition */
+.savings {
+    margin-top: 10px;
+}
+
+.savings__text {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.progress-bar {
+    height: 12px;
+    margin: 6px 0 8px;
+    overflow: hidden;
+    background-color: #f3e2b3;
+    border-radius: 999px;
+}
+
+.progress-bar__fill {
+    height: 100%;
+    background-color: #c2185b;
+    border-radius: 999px;
+    transition: width 0.6s ease;
+}
+
+/* сума зібрана повністю: смуга зеленіє і двічі пульсує, після чого анімація зупиняється */
+.progress-bar--done .progress-bar__fill {
+    background-color: #2f6b4f;
+    animation: pulse 0.6s ease-in-out 2;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(1.4); }
+}
+
+.savings__form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.savings__label {
+    width: 100%;
+    font-size: 0.875rem;
+}
+
+.savings__input {
+    width: 110px;
+    padding: 4px 8px;
+    font: inherit;
+    border: 1px solid #8c7360;
+    border-radius: 6px;
+}
+
+.btn-save {
+    padding: 4px 14px;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #c2185b;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.btn-save:hover,
+.btn-save:focus-visible {
+    background-color: #9c1149;
+}
+
+/* для користувачів, які вимкнули анімації в системі, - без руху */
+@media (prefers-reduced-motion: reduce) {
+    .progress-bar__fill {
+        transition: none;
+        animation: none;
+    }
+}
+
 /* посилання на товар і кнопка видалення в картці */
 .card__link {
     display: inline-block;
