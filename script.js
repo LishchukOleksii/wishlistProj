@@ -4,6 +4,14 @@ const API_URL = 'https://jsonplaceholder.typicode.com/todos?userId=2';
 
 console.log('script.js підключено');
 
+// модель одного бажання: id (унікальне число), title, price, url, purchased, priority
+const defaultWishes = [
+    { id: 1, title: 'Бездротові навушники', price: 2499, url: 'https://rozetka.com.ua/ua/search/?text=навушники', purchased: false, priority: 'високий' },
+    { id: 2, title: 'Ноутбук', price: 25000, url: 'https://rozetka.com.ua/ua/search/?text=ноутбук', purchased: false, priority: 'високий' },
+    { id: 3, title: 'Телефон', price: 15000, url: 'https://rozetka.com.ua/ua/search/?text=телефон', purchased: false, priority: 'середній' },
+    { id: 4, title: 'Грілка для рук', price: 350, url: 'https://rozetka.com.ua/ua/search/?text=грілка', purchased: false, priority: 'низький' }
+];
+
 // підсумовує циклом for загальну вартість усіх бажань і виводить її в консоль
 function totalPrice(items) {
     let sum = 0;
@@ -29,35 +37,130 @@ function markHighPriority(items) {
 // повертає true, якщо ціна вкладається в бюджет
 const withinBudget = (price, budget) => price <= budget;
 
+// зберігає масив бажань у localStorage рядком JSON
+function saveToLocalStorage(items) {
+    localStorage.setItem('wishes', JSON.stringify(items));
+}
+
+// читає масив бажань з localStorage; пошкоджений JSON не ламає застосунок - повертаємо порожній список
+function loadFromLocalStorage() {
+    try {
+        const raw = localStorage.getItem('wishes');
+        return raw ? JSON.parse(raw) : [];
+    } catch (error) {
+        console.error('Пошкоджені дані в localStorage:', error);
+        return [];
+    }
+}
+
+// id видалених бажань - щоб повторне завантаження з API не повертало їх у список
+function loadDeletedIds() {
+    try {
+        return JSON.parse(localStorage.getItem('deletedWishes')) ?? [];
+    } catch (error) {
+        console.error('Пошкоджені дані в localStorage:', error);
+        return [];
+    }
+}
+
+// IndexedDB: база WishlistDB версії 1, object store "wishes" з keyPath "id"
+const DB_NAME = 'WishlistDB';
+const DB_VERSION = 1;
+const STORE_NAME = 'wishes';
+
+// відкриває базу; onupgradeneeded створює object store лише під час першого запуску чи зміни версії
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = event => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+// додає новий запис або оновлює наявний з тим самим id (put) у транзакції readwrite
+async function addItem(item) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+// оновлення - той самий put: запис з наявним id перезаписується, а не дублюється
+const updateItem = item => addItem(item);
+
+// читає всі записи сховища в транзакції readonly
+async function getAllItems() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const request = tx.objectStore(STORE_NAME).getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+// видаляє запис за id у транзакції readwrite
+async function deleteItem(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+// одноразова міграція: якщо store порожній, а в localStorage є бажання - переносимо їх в IndexedDB
+// і ставимо прапорець wishesMigrated, щоб не дублювати перенесення при наступних запусках
+async function migrateFromLocalStorage() {
+    if (localStorage.getItem('wishesMigrated') === 'true') return;
+    const items = await getAllItems();
+    const saved = loadFromLocalStorage();
+    if (items.length === 0 && saved.length > 0) {
+        for (const item of saved) {
+            await addItem(item);
+        }
+        console.log(`Перенесено з localStorage в IndexedDB: ${saved.length}`);
+    }
+    localStorage.setItem('wishesMigrated', 'true');
+}
+
 // Функцію renderWishes з практикуму 7 видалено: її замінено компонентом WishItem,
 // який рендериться через v-for, а Vue сам оновлює DOM, коли змінюється масив wishes
 
 // компонент однієї картки бажання: отримує дані лише через props,
 // клік по чекбоксу «придбано» передає батьківському компоненту подію toggle(id)
 const WishItem = {
-    props: ['id', 'name', 'price', 'priority', 'purchased'],
-    emits: ['toggle', 'change-priority'],
+    props: ['id', 'name', 'price', 'priority', 'url', 'purchased'],
+    emits: ['toggle', 'change-priority', 'remove'],
     data() {
         return { levels: ['високий', 'середній', 'низький'] };
     },
     template: '#wish-item-template'
 };
 
-// головний компонент: реактивний масив бажань, форма додавання, сума і завантаження з API
+// головний компонент: реактивний масив бажань, форма додавання, сума, сховище і завантаження з API
 Vue.createApp({
     components: { WishItem },
     template: '#app-template',
     data() {
         return {
-            wishes: [
-                { id: 'w1', title: 'Бездротові навушники', price: 2499, priority: 'високий', purchased: false },
-                { id: 'w2', title: 'Ноутбук', price: 25000, priority: 'високий', purchased: false },
-                { id: 'w3', title: 'Телефон', price: 15000, priority: 'середній', purchased: false },
-                { id: 'w4', title: 'Грілка для рук', price: 350, priority: 'низький', purchased: false }
-            ],
-            newWish: { title: '', price: '', priority: 'високий' },
+            wishes: [],
+            newWish: { title: '', price: '', priority: 'високий', url: '' },
             isLoading: false,
-            loadError: ''
+            loadError: '',
+            storageError: '',
+            useIndexedDB: true,
+            notice: ''
         };
     },
     computed: {
@@ -67,26 +170,78 @@ Vue.createApp({
         }
     },
     methods: {
-        // toggle(id) від WishItem: перемикає «придбано» у масиві, Vue сам перемальовує картку
-        toggleWish(id) {
+        // відкриває IndexedDB, виконує міграцію й читає список; без IndexedDB працюємо з localStorage
+        async initStorage() {
+            try {
+                const isFirstRun = localStorage.getItem('wishesMigrated') !== 'true';
+                await migrateFromLocalStorage();
+                if (isFirstRun && (await getAllItems()).length === 0) {
+                    for (const wish of defaultWishes) {
+                        await addItem(wish);
+                    }
+                }
+                await this.reloadWishes();
+            } catch (error) {
+                this.useIndexedDB = false;
+                this.storageError = 'Сховище IndexedDB недоступне (наприклад, у режимі приватного перегляду) - бажання збережуться лише в localStorage.';
+                console.error(error);
+                const saved = loadFromLocalStorage();
+                this.wishes = saved.length > 0 ? saved : defaultWishes.map(wish => ({ ...wish }));
+            }
+        },
+        // перечитує список з IndexedDB після кожної CRUD-операції
+        async reloadWishes() {
+            this.wishes = await getAllItems();
+        },
+        // зберігає зміну одного бажання: put в IndexedDB і копія всього списку в localStorage
+        async saveWish(wish) {
+            if (this.useIndexedDB) {
+                await updateItem({ ...wish });
+                await this.reloadWishes();
+            }
+            saveToLocalStorage(this.wishes);
+        },
+        // toggle(id) від WishItem: позначення «куплено» - put з оновленим полем purchased
+        async toggleWish(id) {
             const wish = this.wishes.find(item => item.id === id);
             wish.purchased = !wish.purchased;
+            this.notice = wish.purchased
+                ? `Бажання <strong>${wish.title}</strong> позначено як придбане`
+                : `Бажання <strong>${wish.title}</strong> знову в списку`;
+            await this.saveWish(wish);
         },
-        // change на пріоритеті картки: оновлює пріоритет бажання в масиві
-        changePriority(id, priority) {
+        // change на пріоритеті картки: оновлює пріоритет бажання і зберігає його
+        async changePriority(id, priority) {
             const wish = this.wishes.find(item => item.id === id);
             wish.priority = priority;
+            await this.saveWish(wish);
         },
-        // submit форми: додає нове бажання в масив без перезавантаження сторінки й очищає форму
-        addWish() {
-            this.wishes.push({
-                id: `w${Date.now()}`,
+        // remove(id) від WishItem: видалення товару зі списку (delete)
+        async removeWish(id) {
+            const wish = this.wishes.find(item => item.id === id);
+            this.notice = `Бажання <strong>${wish.title}</strong> видалено`;
+            if (this.useIndexedDB) {
+                await deleteItem(id);
+                await this.reloadWishes();
+            } else {
+                this.wishes = this.wishes.filter(item => item.id !== id);
+            }
+            saveToLocalStorage(this.wishes);
+            localStorage.setItem('deletedWishes', JSON.stringify([...loadDeletedIds(), id]));
+        },
+        // submit форми: додає нове бажання без перезавантаження сторінки, зберігає його й очищає форму
+        async addWish() {
+            const wish = {
+                id: Date.now(),
                 title: this.newWish.title,
                 price: Number(this.newWish.price),
-                priority: this.newWish.priority,
-                purchased: false
-            });
-            this.newWish = { title: '', price: '', priority: 'високий' };
+                url: this.newWish.url,
+                purchased: false,
+                priority: this.newWish.priority
+            };
+            this.wishes.push(wish);
+            this.newWish = { title: '', price: '', priority: 'високий', url: '' };
+            await this.saveWish(wish);
         },
         // input на ціні: від'ємне значення - власне повідомлення про помилку
         validatePrice(event) {
@@ -98,7 +253,7 @@ Vue.createApp({
             }
         },
         // завантажує бажання з JSONPlaceholder API (https://jsonplaceholder.typicode.com/todos?userId=2):
-        // title - назва бажаного, completed - «вже придбано»; додає їх у реактивний масив
+        // title - назва бажаного, completed - «вже придбано»; нові записи додаються в сховище
         async loadData() {
             this.isLoading = true;
             this.loadError = '';
@@ -109,14 +264,22 @@ Vue.createApp({
                 }
                 const data = await response.json();
                 console.log(data);
-                const apiWishes = data.map(todo => ({
-                    id: `api-${todo.id}`,
-                    title: todo.title,
-                    priority: 'середній',
-                    purchased: todo.completed,
-                    fromApi: true
-                }));
-                this.wishes = [...this.wishes.filter(wish => !wish.fromApi), ...apiWishes];
+                const knownIds = [...this.wishes.map(wish => wish.id), ...loadDeletedIds()];
+                const apiWishes = data
+                    .map(todo => ({
+                        id: 1000 + todo.id,
+                        title: todo.title,
+                        url: '',
+                        purchased: todo.completed,
+                        priority: 'середній'
+                    }))
+                    .filter(wish => !knownIds.includes(wish.id));
+                for (const wish of apiWishes) {
+                    this.wishes.push(wish);
+                    if (this.useIndexedDB) await addItem(wish);
+                }
+                if (this.useIndexedDB) await this.reloadWishes();
+                saveToLocalStorage(this.wishes);
             } catch (error) {
                 if (error instanceof TypeError) {
                     this.loadError = 'Список бажань недоступний офлайн';
@@ -129,7 +292,8 @@ Vue.createApp({
             }
         }
     },
-    mounted() {
+    async mounted() {
+        await this.initStorage();
         markHighPriority(this.wishes);
         const budget = 16000;
         for (const wish of this.wishes) {

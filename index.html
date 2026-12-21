@@ -39,6 +39,8 @@
                         <option value="середній">середній</option>
                         <option value="низький">низький</option>
                     </select>
+                    <label for="wish-url">Посилання на товар</label>
+                    <input type="url" id="wish-url" name="url" v-model.trim="newWish.url">
                     <button type="submit" class="btn-add">Додати</button>
                 </form>
             </section>
@@ -48,6 +50,8 @@
                 <button type="button" class="btn-refresh" :disabled="isLoading" @click="loadData">Оновити</button>
                 <p class="load-status" v-if="isLoading">Завантаження…</p>
                 <p class="load-error" v-if="loadError">{{ loadError }}</p>
+                <p class="load-error" v-if="storageError">{{ storageError }}</p>
+                <p class="notice" v-if="notice" v-html="notice"></p>
                 <div class="cards" id="wishlist">
                     <wish-item
                         v-for="wish in wishes"
@@ -56,9 +60,11 @@
                         :name="wish.title"
                         :price="wish.price"
                         :priority="wish.priority"
+                        :url="wish.url"
                         :purchased="wish.purchased"
                         @toggle="toggleWish"
-                        @change-priority="changePriority">
+                        @change-priority="changePriority"
+                        @remove="removeWish">
                     </wish-item>
                 </div>
             </section>
@@ -84,6 +90,8 @@
                 <input type="checkbox" :checked="purchased" @change="$emit('toggle', id)">
                 придбано
             </label>
+            <a class="card__link" v-if="url" :href="url" target="_blank" rel="noopener">Переглянути товар</a>
+            <button type="button" class="btn-remove" @click="$emit('remove', id)">Видалити</button>
         </article>
     </script>
 </body>

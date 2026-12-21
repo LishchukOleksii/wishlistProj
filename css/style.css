@@ -274,6 +274,44 @@ h2 {
     accent-color: #c2185b;
 }
 
+/* посилання на товар і кнопка видалення в картці */
+.card__link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #a3154f;
+}
+
+.btn-remove {
+    display: block;
+    margin-top: 10px;
+    padding: 4px 14px;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #6b5a53;
+    background-color: transparent;
+    border: 1px solid #8c7360;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.btn-remove:hover,
+.btn-remove:focus-visible {
+    color: #ffffff;
+    background-color: #6b5a53;
+}
+
+/* повідомлення про останню дію зі списком */
+.notice {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    background-color: #fcefd2;
+    border-left: 4px solid #d4a72c;
+    border-radius: 8px;
+}
+
 /* кнопка «Оновити» - повторне завантаження з API */
 .btn-refresh {
     margin-bottom: 12px;
