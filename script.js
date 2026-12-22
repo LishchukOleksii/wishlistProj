@@ -1,6 +1,7 @@
 // Фреймворк: Vue 3 - підключається одним тегом <script> з CDN без Babel і збірки,
 // а його шаблони з v-for і v-if схожі на звичайний HTML з попередніх практикумів
-const API_URL = 'https://jsonplaceholder.typicode.com/todos?userId=2';
+// власний локальний сервер з практикуму 14 (server/server.js) замість JSONPlaceholder
+const API_URL = '/api/wishes';
 
 console.log('script.js підключено');
 
@@ -303,8 +304,9 @@ const app = Vue.createApp({
                 priceInput.setCustomValidity('');
             }
         },
-        // завантажує бажання з JSONPlaceholder API (https://jsonplaceholder.typicode.com/todos?userId=2):
-        // title - назва бажаного, completed - «вже придбано»; нові записи додаються в сховище
+        // завантажує бажання з власного сервера (GET /api/wishes, server/server.js на http://localhost:3000);
+        // раніше тут був JSONPlaceholder - змінилася лише адреса запиту, обробка помилок та сама;
+        // нові записи (яких ще немає за id) додаються в сховище
         async loadData() {
             this.isLoading = true;
             this.loadError = '';
@@ -316,15 +318,7 @@ const app = Vue.createApp({
                 const data = await response.json();
                 console.log(data);
                 const knownIds = [...this.wishes.map(wish => wish.id), ...loadDeletedIds()];
-                const apiWishes = data
-                    .map(todo => ({
-                        id: 1000 + todo.id,
-                        title: todo.title,
-                        url: '',
-                        purchased: todo.completed,
-                        priority: 'середній'
-                    }))
-                    .filter(wish => !knownIds.includes(wish.id));
+                const apiWishes = data.filter(wish => !knownIds.includes(wish.id));
                 for (const wish of apiWishes) {
                     this.wishes.push(wish);
                     if (this.useIndexedDB) await addItem(wish);
