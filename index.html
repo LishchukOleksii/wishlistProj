@@ -15,18 +15,22 @@
 <body>
     <header class="site-header">
         <h1>Список бажань</h1>
+        <nav class="site-nav">
+            <a href="#/" data-link>Усі бажання</a>
+            <a href="#/purchased" data-link>Придбані</a>
+        </nav>
     </header>
 
-    <div class="layout" id="app"></div>
+    <div class="layout" id="wishlist-app"></div>
 
     <footer>
         <p>Ліщук Олексій, група ІП-з51</p>
     </footer>
 
-    <!-- шаблон головного компонента: форма, список карток WishItem і сума -->
+    <!-- шаблон головного компонента: контейнер main#app, куди роутер рендерить «сторінки», і сума -->
     <script type="text/x-template" id="app-template">
-        <main>
-            <section>
+        <main id="app">
+            <section v-if="page === 'home'">
                 <h2>Додати бажання</h2>
                 <form class="wish-form" id="wish-form" @submit.prevent="addWish">
                     <label for="wish-name">Назва</label>
@@ -45,30 +49,47 @@
                 </form>
             </section>
 
-            <section>
-                <h2>Мої бажання</h2>
+            <section v-if="page === 'home' || page === 'purchased'">
+                <h2>{{ page === 'purchased' ? 'Придбані бажання' : 'Мої бажання' }}</h2>
                 <button type="button" class="btn-refresh" :disabled="isLoading" @click="loadData">Оновити</button>
                 <p class="load-status" v-if="isLoading">Завантаження…</p>
                 <p class="load-error" v-if="loadError">{{ loadError }}</p>
                 <p class="load-error" v-if="storageError">{{ storageError }}</p>
                 <p class="notice" v-if="notice" v-html="notice"></p>
+                <p v-if="page === 'purchased' && visibleWishes.length === 0">Поки що нічого не придбано.</p>
                 <div class="cards" id="wishlist">
                     <wish-item
-                        v-for="wish in wishes"
+                        v-for="wish in visibleWishes"
                         :key="wish.id"
-                        :id="wish.id"
-                        :name="wish.title"
-                        :price="wish.price"
-                        :priority="wish.priority"
-                        :url="wish.url"
-                        :saved="wish.saved ?? 0"
-                        :purchased="wish.purchased"
+                        v-bind="cardProps(wish)"
                         @toggle="toggleWish"
                         @change-priority="changePriority"
                         @save-money="saveMoney"
                         @remove="removeWish">
                     </wish-item>
                 </div>
+            </section>
+
+            <section v-if="page === 'detail'">
+                <a class="back-link" href="#/" data-link>← До списку</a>
+                <h2>Деталі бажання</h2>
+                <p class="notice" v-if="notice" v-html="notice"></p>
+                <div class="cards cards--single" v-if="selectedWish">
+                    <wish-item
+                        v-bind="cardProps(selectedWish)"
+                        @toggle="toggleWish"
+                        @change-priority="changePriority"
+                        @save-money="saveMoney"
+                        @remove="removeWish">
+                    </wish-item>
+                </div>
+                <p v-else-if="storageReady">Бажання з таким id не знайдено.</p>
+            </section>
+
+            <section v-if="page === 'not-found'">
+                <h2>Сторінку не знайдено</h2>
+                <p>За адресою {{ notFoundPath }} нічого немає.</p>
+                <a class="back-link" href="#/" data-link>Повернутися на головну</a>
             </section>
         </main>
 
@@ -81,7 +102,7 @@
     <!-- шаблон компонента WishItem: одна картка бажання -->
     <script type="text/x-template" id="wish-item-template">
         <article class="card" :class="{ 'priority-high': priority === 'високий', 'card--bought': purchased }" :data-priority="priority">
-            <h3>{{ name }}</h3>
+            <h3><a class="card__title" :href="'#/wishes/' + id" data-link>{{ name }}</a></h3>
             <p class="card__price" v-if="price !== undefined">{{ price }} грн</p>
             <div class="savings" v-if="price > 0">
                 <p class="savings__text">Накопичено {{ saved }} з {{ price }} грн ({{ progress }}%)</p>
